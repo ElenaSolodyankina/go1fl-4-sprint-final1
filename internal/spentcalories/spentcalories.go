@@ -50,7 +50,10 @@ func distance(steps int, height float64) float64 {
 	if steps <= 0 {
 		return 0
 	}
-	distanceKm := (height * stepLengthCoefficient * float64(steps)) / minInH
+
+	stepLengthCm := height * stepLengthCoefficient
+	distanceCm := float64(steps) * stepLengthCm
+	distanceKm := distanceCm / (mInKm)
 	return distanceKm
 }
 
@@ -59,7 +62,11 @@ func meanSpeed(steps int, height float64, duration time.Duration) float64 {
 		return 0
 	}
 	distanceKm := distance(steps, height)
-	averageSpeed := distanceKm / (float64(duration) / float64(time.Hour)) / mInKm
+	hours := float64(duration) / float64(time.Hour) // Время в часах
+	if hours == 0 {
+		return 0
+	}
+	averageSpeed := distanceKm / hours
 	return averageSpeed
 }
 
@@ -78,7 +85,7 @@ func TrainingInfo(data string, weight, height float64) (string, error) {
 		if err != nil {
 			return "", errors.New("количество шагов должно быть положительным")
 		}
-		s := fmt.Sprintf("Тип тренировки: %s\nДлительность: %.2f ч.\nДистанция: %.2f км.\nСкорость: %.2f км/ч\nСожгли калорий: %.2f",
+		s := fmt.Sprintf("Тип тренировки: %s\nДлительность: %.2f ч.\nДистанция: %.2f км.\nСкорость: %.2f км/ч\nСожгли калорий: %.2f\n",
 			activity, float64(duration.Hours()), distanceKm, averageSpeed, calories)
 		return s, nil
 	case "Ходьба":
@@ -88,7 +95,7 @@ func TrainingInfo(data string, weight, height float64) (string, error) {
 		if err != nil {
 			return "", errors.New("количество шагов должно быть положительным")
 		}
-		s := fmt.Sprintf("Тип тренировки: %s\nДлительность: %.2f ч.\nДистанция: %.2f км.\nСкорость: %.2f км/ч\nСожгли калорий: %.2f",
+		s := fmt.Sprintf("Тип тренировки: %s\nДлительность: %.2f ч.\nДистанция: %.2f км.\nСкорость: %.2f км/ч\nСожгли калорий: %.2f\n",
 			activity, float64(duration.Hours()), distanceKm, averageSpeed, calories)
 		return s, nil
 	default:
@@ -101,7 +108,8 @@ func RunningSpentCalories(steps int, weight, height float64, duration time.Durat
 		return 0, errors.New("некорректные данные")
 	}
 	averageSpeed := meanSpeed(steps, height, duration)
-	calories := (weight * averageSpeed * (float64(duration) / float64(time.Minute))) / minInH
+	hours := duration.Hours()
+	calories := weight * averageSpeed * hours
 	return calories, nil
 }
 
@@ -110,6 +118,7 @@ func WalkingSpentCalories(steps int, weight, height float64, duration time.Durat
 		return 0, errors.New("некорректные данные")
 	}
 	averageSpeed := meanSpeed(steps, height, duration)
-	calories := ((float64(duration) / float64(time.Minute)) * weight * averageSpeed) * walkingCaloriesCoefficient
+	hours := duration.Hours()
+	calories := weight * averageSpeed * hours * walkingCaloriesCoefficient
 	return calories, nil
 }
